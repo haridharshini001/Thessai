@@ -1,0 +1,1209 @@
+import React, { useState } from 'react';
+import { BACKEND_URL } from '../../lib/api';
+import { useAuth } from '../../contexts/AuthContext';
+import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
+import { speakNotification } from '../../lib/notificationVoice';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../ui/select';
+
+/* =========================================================
+   TABS
+========================================================= */
+
+const TABS = [
+  { id: 'basic', label: 'Basic Info' },
+  { id: 'travel', label: 'Travel Details' },
+  { id: 'preferences', label: 'Preferences' },
+];
+
+/* =========================================================
+   COMMON INPUT CLASS
+========================================================= */
+
+const inputClass =
+  'peer w-full px-4 pt-7 pb-2.5 bg-white/5 border border-white/10 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition text-white placeholder-gray-500';
+
+/* =========================================================
+   SELECT CLASSES
+========================================================= */
+
+const selectTriggerClass =
+  'w-full px-4 py-3 h-auto bg-white/5 border border-white/10 rounded-xl focus:ring-2 focus:ring-blue-500 text-white';
+
+const selectContentClass =
+  'bg-[#1a1f30] border border-white/10 text-white';
+
+const selectItemClass =
+  'focus:bg-blue-600/30 focus:text-white';
+
+/* =========================================================
+   FLOATING FIELD
+
+   IMPORTANT:
+   This component MUST be outside UserProfile.
+
+   If it is inside UserProfile, React creates a new component
+   type on every keystroke and the input can lose focus.
+========================================================= */
+
+const FloatField = ({ id, label, required, children }) => {
+  return (
+    <div className="relative">
+      {children}
+
+      <label
+        htmlFor={id}
+        className="
+          absolute
+          left-4
+          top-2
+          text-[10px]
+          uppercase
+          tracking-wide
+          text-blue-300
+          pointer-events-none
+          select-none
+        "
+      >
+        {label}{' '}
+        {required && (
+          <span className="text-red-400">*</span>
+        )}
+      </label>
+    </div>
+  );
+};
+
+/* =========================================================
+   USER PROFILE
+========================================================= */
+
+const UserProfile = () => {
+  const { currentUser, logout, updateUser } = useAuth();
+  const navigate = useNavigate();
+
+  /* =======================================================
+     STATE
+  ======================================================= */
+
+  const [displayName, setDisplayName] = useState(
+    currentUser?.displayName || ''
+  );
+
+  const [phone, setPhone] = useState(
+    currentUser?.phone || ''
+  );
+
+  const [location, setLocation] = useState(
+    currentUser?.location || ''
+  );
+
+  const [bio, setBio] = useState(
+    currentUser?.bio || ''
+  );
+
+  const [gender, setGender] = useState(
+    currentUser?.gender || ''
+  );
+
+  const [age, setAge] = useState(
+    currentUser?.age != null
+      ? String(currentUser.age)
+      : ''
+  );
+
+  const [profession, setProfession] = useState(
+    currentUser?.profession || ''
+  );
+
+  const [travelPreferences, setTravelPreferences] =
+    useState(
+      currentUser?.travelPreferences || ''
+    );
+
+  const [emergencyContact, setEmergencyContact] =
+    useState(
+      currentUser?.emergencyContact || ''
+    );
+
+  const [preferredLanguage, setPreferredLanguage] =
+    useState(
+      currentUser?.preferredLanguage || 'English'
+    );
+
+  const [voiceGender, setVoiceGender] =
+    useState(
+      currentUser?.voiceGender || 'Female'
+    );
+
+  const [frequentlyVisited, setFrequentlyVisited] =
+    useState(
+      currentUser?.frequentlyVisited || ''
+    );
+
+  const [loading, setLoading] = useState(false);
+
+  const [activeTab, setActiveTab] = useState('basic');
+
+  /* =======================================================
+     SYNC USER DATA
+
+     Only update local state when currentUser changes.
+  ======================================================= */
+
+  React.useEffect(() => {
+    if (!currentUser) return;
+
+    setDisplayName(currentUser.displayName || '');
+    setPhone(currentUser.phone || '');
+    setLocation(currentUser.location || '');
+    setBio(currentUser.bio || '');
+    setGender(currentUser.gender || '');
+
+    setAge(
+      currentUser.age != null
+        ? String(currentUser.age)
+        : ''
+    );
+
+    setProfession(currentUser.profession || '');
+
+    setTravelPreferences(
+      currentUser.travelPreferences || ''
+    );
+
+    setEmergencyContact(
+      currentUser.emergencyContact || ''
+    );
+
+    setPreferredLanguage(
+      currentUser.preferredLanguage || 'English'
+    );
+
+    setVoiceGender(
+      currentUser.voiceGender || 'Female'
+    );
+
+    setFrequentlyVisited(
+      currentUser.frequentlyVisited || ''
+    );
+  }, [currentUser]);
+
+  /* =======================================================
+     NOT AUTHENTICATED
+  ======================================================= */
+
+  if (!currentUser) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-900 text-white">
+        <div className="text-center">
+
+          <h2 className="text-3xl font-bold mb-4">
+            Not Authenticated
+          </h2>
+
+          <button
+            type="button"
+            onClick={() => navigate('/login')}
+            className="
+              px-6
+              py-2
+              bg-blue-600
+              rounded-lg
+              hover:bg-blue-700
+              transition
+            "
+          >
+            Go to Login
+          </button>
+
+        </div>
+      </div>
+    );
+  }
+
+  /* =======================================================
+     HANDLE PROFILE UPDATE
+  ======================================================= */
+
+  const handleUpdate = async (e) => {
+    e.preventDefault();
+
+    if (
+      !displayName.trim() ||
+      !phone.trim() ||
+      !age.trim() ||
+      !emergencyContact.trim()
+    ) {
+      const msg =
+        'Name, Phone Number, Age, and Emergency Contact are required fields.';
+
+      toast.error(msg);
+      speakNotification(
+        msg,
+        preferredLanguage
+      );
+
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const response = await fetch(
+        BACKEND_URL + '/api/auth/profile',
+        {
+          method: 'POST',
+
+          headers: {
+            'Content-Type': 'application/json',
+          },
+
+          body: JSON.stringify({
+            email: currentUser?.email || '',
+
+            display_name: displayName,
+
+            phone: phone,
+
+            location: location,
+
+            bio: bio,
+
+            gender: gender,
+
+            age: age,
+
+            profession: profession,
+
+            travel_preferences:
+              travelPreferences,
+
+            emergency_contact:
+              emergencyContact,
+
+            preferred_language:
+              preferredLanguage,
+
+            voice_gender:
+              voiceGender,
+
+            frequently_visited:
+              frequentlyVisited,
+          }),
+        }
+      );
+
+      const data =
+        await response.json().catch(
+          () => ({})
+        );
+
+      if (!response.ok) {
+        throw new Error(
+          data.detail ||
+            'Profile update failed'
+        );
+      }
+
+      /* Update Auth Context */
+
+      updateUser({
+        displayName,
+        phone,
+        location,
+        bio,
+        gender,
+        age,
+        profession,
+        travelPreferences,
+        emergencyContact,
+        preferredLanguage,
+        voiceGender,
+        frequentlyVisited,
+      });
+
+      const successMsg =
+        'Profile updated successfully!';
+
+      toast.success(successMsg);
+
+      speakNotification(
+        successMsg,
+        preferredLanguage
+      );
+
+      navigate('/');
+    } catch (err) {
+      const errorMessage =
+        err?.message ||
+        'Something went wrong';
+
+      toast.error(errorMessage);
+
+      speakNotification(
+        errorMessage,
+        preferredLanguage
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  /* =======================================================
+     LOGOUT
+  ======================================================= */
+
+  const handleLogout = () => {
+    logout();
+    navigate('/');
+  };
+
+  /* =======================================================
+     BASIC TAB
+  ======================================================= */
+
+  const renderBasicTab = () => {
+    return (
+      <div className="space-y-4 min-h-[360px]">
+
+        {/* DISPLAY NAME */}
+
+        <FloatField
+          id="displayName"
+          label="Display Name"
+          required
+        >
+          <input
+            id="displayName"
+            type="text"
+            className={inputClass}
+            placeholder="Enter your name"
+            value={displayName}
+            autoComplete="name"
+            maxLength={100}
+            onChange={(e) => {
+              setDisplayName(
+                e.target.value
+              );
+            }}
+          />
+        </FloatField>
+
+        {/* PHONE */}
+
+        <FloatField
+          id="phone"
+          label="Phone Number"
+          required
+        >
+          <input
+            id="phone"
+            type="tel"
+            inputMode="tel"
+            className={inputClass}
+            placeholder="e.g. +1 234 567 890"
+            value={phone}
+            autoComplete="tel"
+            maxLength={20}
+            onChange={(e) => {
+              /*
+               * Allow:
+               * Numbers
+               * +
+               * -
+               * spaces
+               * brackets
+               */
+
+              const value =
+                e.target.value.replace(
+                  /[^0-9+\-()\s]/g,
+                  ''
+                );
+
+              setPhone(value);
+            }}
+          />
+        </FloatField>
+
+        {/* LOCATION */}
+
+        <FloatField
+          id="location"
+          label="Location"
+        >
+          <input
+            id="location"
+            type="text"
+            className={inputClass}
+            placeholder="E.g. New York, USA"
+            value={location}
+            maxLength={150}
+            onChange={(e) => {
+              setLocation(
+                e.target.value
+              );
+            }}
+          />
+        </FloatField>
+
+        {/* GENDER + AGE */}
+
+        <div className="grid grid-cols-2 gap-4">
+
+          {/* GENDER */}
+
+          <div>
+            <label className="block text-sm font-medium text-gray-100 mb-1">
+              Gender
+            </label>
+
+            <Select
+              value={gender}
+              onValueChange={setGender}
+            >
+              <SelectTrigger
+                className={
+                  selectTriggerClass
+                }
+              >
+                <SelectValue
+                  placeholder="Select Gender"
+                />
+              </SelectTrigger>
+
+              <SelectContent
+                className={
+                  selectContentClass
+                }
+              >
+                <SelectItem
+                  value="Male"
+                  className={
+                    selectItemClass
+                  }
+                >
+                  Male
+                </SelectItem>
+
+                <SelectItem
+                  value="Female"
+                  className={
+                    selectItemClass
+                  }
+                >
+                  Female
+                </SelectItem>
+
+                <SelectItem
+                  value="Other"
+                  className={
+                    selectItemClass
+                  }
+                >
+                  Other
+                </SelectItem>
+
+                <SelectItem
+                  value="Prefer not to say"
+                  className={
+                    selectItemClass
+                  }
+                >
+                  Prefer not to say
+                </SelectItem>
+
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* AGE */}
+
+          <FloatField
+            id="age"
+            label="Age"
+            required
+          >
+            <input
+              id="age"
+
+              /*
+               * IMPORTANT:
+               *
+               * Don't use type="number".
+               *
+               * type="number" allows:
+               * e
+               * E
+               * +
+               * -
+               * .
+               */
+
+              type="text"
+
+              inputMode="numeric"
+
+              pattern="[0-9]*"
+
+              className={inputClass}
+
+              placeholder="e.g. 25"
+
+              value={age}
+
+              maxLength={3}
+
+              autoComplete="off"
+
+              onChange={(e) => {
+                const value =
+                  e.target.value.replace(
+                    /[^0-9]/g,
+                    ''
+                  );
+
+                setAge(value);
+              }}
+            />
+          </FloatField>
+
+        </div>
+
+        {/* EMERGENCY CONTACT */}
+
+        <FloatField
+          id="emergencyContact"
+          label="Emergency Contact"
+          required
+        >
+          <input
+            id="emergencyContact"
+            type="text"
+            className={inputClass}
+            placeholder="Name / Phone"
+            value={emergencyContact}
+            maxLength={150}
+            onChange={(e) => {
+              setEmergencyContact(
+                e.target.value
+              );
+            }}
+          />
+        </FloatField>
+
+      </div>
+    );
+  };
+
+  /* =======================================================
+     TRAVEL TAB
+  ======================================================= */
+
+  const renderTravelTab = () => {
+    return (
+      <div className="space-y-4 min-h-[360px]">
+
+        {/* PROFESSION */}
+
+        <FloatField
+          id="profession"
+          label="Profession"
+        >
+          <input
+            id="profession"
+            type="text"
+            className={inputClass}
+            placeholder="e.g. Software Engineer"
+            value={profession}
+            maxLength={100}
+            onChange={(e) => {
+              setProfession(
+                e.target.value
+              );
+            }}
+          />
+        </FloatField>
+
+        {/* TRAVEL PREFERENCES */}
+
+        <FloatField
+          id="travelPreferences"
+          label="Travel Preferences"
+        >
+          <input
+            id="travelPreferences"
+            type="text"
+            className={inputClass}
+            placeholder="e.g. Window seat, Vegetarian food"
+            value={travelPreferences}
+            maxLength={250}
+            onChange={(e) => {
+              setTravelPreferences(
+                e.target.value
+              );
+            }}
+          />
+        </FloatField>
+
+        {/* FREQUENTLY VISITED */}
+
+        <FloatField
+          id="frequentlyVisited"
+          label="Frequently Visited Destinations"
+        >
+          <input
+            id="frequentlyVisited"
+            type="text"
+            className={inputClass}
+            placeholder="e.g. Mumbai, Goa, Delhi"
+            value={frequentlyVisited}
+            maxLength={250}
+            onChange={(e) => {
+              setFrequentlyVisited(
+                e.target.value
+              );
+            }}
+          />
+        </FloatField>
+
+      </div>
+    );
+  };
+
+  /* =======================================================
+     PREFERENCES TAB
+  ======================================================= */
+
+  const renderPreferencesTab = () => {
+    return (
+      <div className="space-y-4 min-h-[260px]">
+
+        {/* LANGUAGE */}
+
+        <div>
+          <label className="block text-sm font-medium text-gray-100 mb-1">
+            Preferred Language
+          </label>
+
+          <Select
+            value={preferredLanguage}
+            onValueChange={
+              setPreferredLanguage
+            }
+          >
+            <SelectTrigger
+              className={
+                selectTriggerClass
+              }
+            >
+              <SelectValue />
+            </SelectTrigger>
+
+            <SelectContent
+              className={
+                selectContentClass
+              }
+            >
+              <SelectItem
+                value="English"
+                className={
+                  selectItemClass
+                }
+              >
+                English
+              </SelectItem>
+
+              <SelectItem
+                value="Hindi"
+                className={
+                  selectItemClass
+                }
+              >
+                Hindi / हिन्दी
+              </SelectItem>
+
+              <SelectItem
+                value="Tamil"
+                className={
+                  selectItemClass
+                }
+              >
+                Tamil / தமிழ்
+              </SelectItem>
+
+              <SelectItem
+                value="Telugu"
+                className={
+                  selectItemClass
+                }
+              >
+                Telugu / తెలుగు
+              </SelectItem>
+
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* VOICE GENDER */}
+
+        <div>
+          <label className="block text-sm font-medium text-gray-100 mb-1">
+            AI Voice Gender
+          </label>
+
+          <Select
+            value={voiceGender}
+            onValueChange={
+              setVoiceGender
+            }
+          >
+            <SelectTrigger
+              className={
+                selectTriggerClass
+              }
+            >
+              <SelectValue />
+            </SelectTrigger>
+
+            <SelectContent
+              className={
+                selectContentClass
+              }
+            >
+              <SelectItem
+                value="Female"
+                className={
+                  selectItemClass
+                }
+              >
+                Female (Default)
+              </SelectItem>
+
+              <SelectItem
+                value="Male"
+                className={
+                  selectItemClass
+                }
+              >
+                Male
+              </SelectItem>
+
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* BIO */}
+
+        <div>
+          <label className="block text-sm font-medium text-gray-100 mb-1">
+            Bio
+          </label>
+
+          <textarea
+            className="
+              w-full
+              px-4
+              py-3
+              bg-white/5
+              border
+              border-white/10
+              rounded-xl
+              focus:ring-2
+              focus:ring-blue-500
+              outline-none
+              transition
+              text-white
+              resize-none
+              placeholder-gray-500
+            "
+            placeholder="Tell us a little bit about yourself..."
+            rows="3"
+            maxLength={500}
+            value={bio}
+            onChange={(e) => {
+              setBio(e.target.value);
+            }}
+          />
+        </div>
+
+      </div>
+    );
+  };
+
+  /* =======================================================
+     RENDER CURRENT TAB
+  ======================================================= */
+
+  const renderActiveTab = () => {
+    switch (activeTab) {
+      case 'basic':
+        return renderBasicTab();
+
+      case 'travel':
+        return renderTravelTab();
+
+      case 'preferences':
+        return renderPreferencesTab();
+
+      default:
+        return null;
+    }
+  };
+
+  /* =======================================================
+     MAIN UI
+  ======================================================= */
+
+  return (
+    <div className="
+      min-h-screen
+      text-white
+      flex
+      flex-col
+      items-center
+      pt-24
+      px-4
+      pb-16
+      relative
+      overflow-hidden
+      bg-[#0B0F1E]
+    ">
+
+      {/* ===================================================
+          BACKGROUND
+      =================================================== */}
+
+      <div className="fixed inset-0 z-0 overflow-hidden">
+
+        {/* ORANGE */}
+
+        <div
+          className="absolute rounded-full opacity-80"
+          style={{
+            width: '60vw',
+            height: '60vw',
+            left: '-16vw',
+            top: '-14vw',
+            background:
+              'radial-gradient(circle, #F6B25C 0%, #F2994A 45%, transparent 72%)',
+            filter: 'blur(90px)',
+            mixBlendMode: 'screen',
+          }}
+        />
+
+        {/* PURPLE */}
+
+        <div
+          className="absolute rounded-full opacity-80"
+          style={{
+            width: '58vw',
+            height: '58vw',
+            right: '-14vw',
+            top: '-10vw',
+            background:
+              'radial-gradient(circle, #9B4CF0 0%, #6C2BD9 45%, transparent 72%)',
+            filter: 'blur(90px)',
+            mixBlendMode: 'screen',
+          }}
+        />
+
+        {/* TEAL */}
+
+        <div
+          className="absolute rounded-full opacity-80"
+          style={{
+            width: '54vw',
+            height: '54vw',
+            left: '-10vw',
+            bottom: '-20vw',
+            background:
+              'radial-gradient(circle, #17B8B0 0%, #0E7C81 45%, transparent 72%)',
+            filter: 'blur(90px)',
+            mixBlendMode: 'screen',
+          }}
+        />
+
+      </div>
+
+      <div className="
+        fixed
+        inset-0
+        z-0
+        bg-gradient-to-b
+        from-[#0B0F1E]/10
+        via-[#0B0F1E]/40
+        to-[#0B0F1E]/60
+      " />
+
+      {/* ===================================================
+          PROFILE CARD
+      =================================================== */}
+
+      <div className="
+        relative
+        z-10
+        w-full
+        max-w-md
+        bg-white/10
+        backdrop-blur-xl
+        border
+        border-white/20
+        p-8
+        rounded-3xl
+        shadow-2xl
+      ">
+
+        {/* =================================================
+            HEADER
+        ================================================= */}
+
+        <div className="
+          flex
+          items-center
+          justify-between
+          mb-6
+          pb-4
+          border-b
+          border-white/10
+        ">
+
+          <h1 className="
+            text-3xl
+            font-bold
+            tracking-tight
+          ">
+            Your Dashboard
+          </h1>
+
+          <span className="
+            px-3
+            py-1
+            bg-green-500/20
+            text-green-400
+            rounded-full
+            text-sm
+            font-medium
+            border
+            border-green-500/30
+          ">
+            {(currentUser?.role || 'user').toUpperCase()}
+          </span>
+
+        </div>
+
+        {/* =================================================
+            USER INFO
+        ================================================= */}
+
+        <div className="
+          flex
+          items-center
+          gap-4
+          mb-6
+          p-4
+          bg-black/20
+          rounded-2xl
+          border
+          border-white/5
+        ">
+
+          <div className="relative flex-shrink-0">
+
+            <div className="
+              absolute
+              -inset-1
+              rounded-full
+              bg-gradient-to-tr
+              from-blue-500
+              via-indigo-500
+              to-purple-500
+              opacity-60
+              blur-md
+            " />
+
+            <div className="
+              relative
+              w-14
+              h-14
+              bg-gradient-to-tr
+              from-blue-500
+              to-indigo-500
+              rounded-full
+              flex
+              items-center
+              justify-center
+              text-2xl
+              font-bold
+              shadow-lg
+              ring-2
+              ring-white/20
+            ">
+              {currentUser?.displayName
+                ? currentUser.displayName[0].toUpperCase()
+                : currentUser?.email
+                ? currentUser.email[0].toUpperCase()
+                : 'U'}
+            </div>
+
+          </div>
+
+          <div className="min-w-0">
+
+            <h2 className="
+              text-lg
+              font-semibold
+              truncate
+            ">
+              {currentUser?.displayName ||
+                currentUser?.email ||
+                'No email provided'}
+            </h2>
+
+            <p className="
+              text-gray-300
+              text-sm
+              truncate
+            ">
+              {currentUser?.displayName
+                ? currentUser?.email
+                : 'Read-Only identifier'}
+            </p>
+
+          </div>
+
+        </div>
+
+        {/* =================================================
+            TABS
+        ================================================= */}
+
+        <div className="
+          flex
+          items-center
+          gap-1
+          mb-5
+          bg-black/20
+          p-1.5
+          rounded-full
+          border
+          border-white/5
+          w-full
+        ">
+
+          {TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() =>
+                setActiveTab(tab.id)
+              }
+              className={`
+                flex-1
+                whitespace-nowrap
+                px-4
+                py-2
+                rounded-full
+                text-sm
+                font-semibold
+                transition-all
+                duration-300
+                ${
+                  activeTab === tab.id
+                    ? 'bg-blue-600 text-white shadow-md'
+                    : 'text-gray-300 hover:text-white hover:bg-white/5'
+                }
+              `}
+            >
+              {tab.label}
+            </button>
+          ))}
+
+        </div>
+
+        {/* =================================================
+            FORM
+        ================================================= */}
+
+        <form onSubmit={handleUpdate}>
+
+          <div className="rounded-2xl">
+            {renderActiveTab()}
+          </div>
+
+          {/* =================================================
+              ACTION BUTTONS
+          ================================================= */}
+
+          <div className="
+            pt-6
+            flex
+            items-center
+            justify-between
+            gap-4
+          ">
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="
+                btn-sheen
+                flex-1
+                py-3
+                px-4
+                bg-blue-600
+                hover:bg-blue-700
+                text-white
+                rounded-xl
+                font-medium
+                shadow-lg
+                transition-transform
+                transform
+                hover:-translate-y-0.5
+                disabled:opacity-50
+              "
+            >
+              <span className="relative z-10">
+                {loading
+                  ? 'Saving...'
+                  : 'Save Changes'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="
+                px-6
+                py-3
+                bg-red-600/20
+                hover:bg-red-600/40
+                text-red-400
+                border
+                border-red-500/30
+                rounded-xl
+                font-medium
+                transition-all
+                hover:-translate-y-0.5
+              "
+            >
+              Sign Out
+            </button>
+
+          </div>
+
+        </form>
+
+      </div>
+    </div>
+  );
+};
+
+export default UserProfile;

@@ -1,0 +1,76 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;500;600;700;800&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body {
+  margin: 0;
+  font-family: 'DM Sans', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+code { font-family: 'JetBrains Mono', source-code-pro, Menlo, Monaco, Consolas, monospace; }
+
+@layer base {
+  :root {
+    --background: 48 33% 97%;
+    --foreground: 157 31% 12%;
+    --card: 40 33% 99%;
+    --card-foreground: 157 31% 12%;
+    --popover: 40 33% 99%;
+    --popover-foreground: 157 31% 12%;
+    --primary: 141 25% 32%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 39 31% 92%;
+    --secondary-foreground: 157 31% 14%;
+    --muted: 45 20% 93%;
+    --muted-foreground: 157 10% 43%;
+    --accent: 257 73% 95%;
+    --accent-foreground: 157 31% 14%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 42 18% 87%;
+    --input: 42 18% 87%;
+    --ring: 141 25% 32%;
+    --radius: 1.15rem;
+  }
+  .dark {
+    --background: 158 29% 6%;
+    --foreground: 45 30% 96%;
+    --card: 158 24% 9%;
+    --card-foreground: 45 30% 96%;
+    --popover: 158 24% 9%;
+    --popover-foreground: 45 30% 96%;
+    --primary: 141 28% 50%;
+    --primary-foreground: 158 29% 7%;
+    --secondary: 158 18% 14%;
+    --secondary-foreground: 45 30% 96%;
+    --muted: 158 18% 12%;
+    --muted-foreground: 45 10% 67%;
+    --accent: 257 30% 20%;
+    --accent-foreground: 45 30% 96%;
+    --destructive: 0 62% 40%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 158 18% 18%;
+    --input: 158 18% 18%;
+    --ring: 141 28% 50%;
+  }
+}
+@layer base {
+  * { @apply border-border; }
+  html { scroll-behavior: smooth; }
+  body { @apply bg-background text-foreground; }
+  button, input, textarea, select { font: inherit; }
+  ::selection { background: rgba(79,125,90,.18); }
+}
+@layer components {
+  .page-container { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8; }
+  .section-title { @apply font-outfit text-2xl font-semibold tracking-tight text-foreground sm:text-3xl; }
+  .section-subtitle { @apply mt-2 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base; }
+  .soft-lavender { @apply bg-violet-50 text-violet-950 dark:bg-violet-950/30 dark:text-violet-100; }
+  .soft-sandal { @apply bg-[#f4eee1] text-[#5b4a32] dark:bg-[#3a3022] dark:text-[#eadfc9]; }
+  .premium-panel { @apply rounded-[28px] border border-white/80 bg-white/65 shadow-[0_20px_70px_rgba(22,45,31,.07)] backdrop-blur-xl dark:border-white/10 dark:bg-slate-900/60; }
+  .eyebrow { @apply inline-flex items-center gap-2 rounded-full border border-emerald-900/10 bg-emerald-900/[0.04] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-900 dark:border-emerald-300/10 dark:bg-emerald-300/[0.06] dark:text-emerald-200; }
+}
+[data-debug-wrapper="true"] { display: contents !important; }
+

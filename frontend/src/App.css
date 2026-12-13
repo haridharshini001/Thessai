@@ -1,0 +1,119 @@
+@keyframes float {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -9px, 0); }
+}
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+@keyframes premium-pulse {
+  0%, 100% { opacity: .42; transform: scale(1); }
+  50% { opacity: .68; transform: scale(1.05); }
+}
+.animate-float { animation: float 4s ease-in-out infinite; }
+
+.glass-card {
+  @apply bg-white/80 dark:bg-slate-900/80 border border-white/70 dark:border-white/10 shadow-[0_18px_55px_rgba(22,45,31,0.08)] rounded-[26px] backdrop-blur-xl transition-all duration-300;
+}
+.glass-card:hover {
+  transform: translateY(-2px);
+  @apply shadow-[0_24px_70px_rgba(22,45,31,0.12)];
+}
+.glass-nav {
+  @apply bg-[#fffdf8]/80 dark:bg-[#101714]/80 backdrop-blur-2xl border border-white/80 dark:border-white/10 shadow-[0_14px_45px_rgba(15,35,24,0.10)];
+}
+.hero-gradient {
+  background:
+    radial-gradient(circle at 12% 10%, rgba(78,125,88,.22), transparent 28%),
+    radial-gradient(circle at 88% 12%, rgba(168,145,232,.20), transparent 27%),
+    radial-gradient(circle at 70% 80%, rgba(207,174,103,.12), transparent 30%),
+    linear-gradient(180deg, #f7f3e9 0%, #fffdf8 55%, #f4f5ef 100%);
+}
+.text-gradient-teal {
+  @apply bg-clip-text text-transparent;
+  background-image: linear-gradient(120deg, #163a27 0%, #4f7d5a 55%, #8b6f38 100%);
+}
+.text-gradient-gold {
+  @apply bg-clip-text text-transparent;
+  background-image: linear-gradient(135deg, #8f6725, #c8a45e);
+}
+.hover-lift { @apply transition-all duration-300 hover:-translate-y-1; }
+.stagger-1 { animation-delay: .1s; }
+.stagger-2 { animation-delay: .2s; }
+.stagger-3 { animation-delay: .3s; }
+.stagger-4 { animation-delay: .4s; }
+.stagger-5 { animation-delay: .5s; }
+.stagger-6 { animation-delay: .6s; }
+
+.premium-bg {
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 0% 0%, rgba(79,125,90,.10), transparent 32%),
+    radial-gradient(ellipse at 100% 4%, rgba(160,140,220,.11), transparent 29%),
+    radial-gradient(ellipse at 50% 100%, rgba(202,169,99,.07), transparent 35%),
+    #f8f6ef;
+  position: relative;
+  isolation: isolate;
+  overflow-x: hidden;
+}
+.dark .premium-bg {
+  background:
+    radial-gradient(ellipse at 0% 0%, rgba(79,125,90,.15), transparent 34%),
+    radial-gradient(ellipse at 100% 4%, rgba(160,140,220,.13), transparent 30%),
+    #09100d;
+}
+.premium-bg::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  width: 520px;
+  height: 520px;
+  top: -260px;
+  right: -180px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(196,164,91,.16), transparent 68%);
+  animation: premium-pulse 9s ease-in-out infinite;
+  pointer-events: none;
+}
+.premium-bg::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  width: 600px;
+  height: 600px;
+  bottom: -340px;
+  left: -280px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(79,125,90,.11), transparent 67%);
+  pointer-events: none;
+}
+.btn-gold-gradient {
+  background: linear-gradient(135deg, #9c742d 0%, #c9a45f 52%, #9c742d 100%);
+  background-size: 200% 100%;
+  @apply text-white font-semibold transition-all duration-300 hover:-translate-y-0.5 hover:brightness-105 active:scale-[.98] rounded-xl;
+  box-shadow: 0 10px 28px rgba(156,116,45,.23);
+}
+.btn-gold-gradient:hover { background-position: 100% 0; }
+.input-soft {
+  @apply bg-white/80 dark:bg-slate-900/80 border-slate-200/90 dark:border-slate-700/80 focus:bg-white dark:focus:bg-slate-900 focus:ring-4 focus:ring-emerald-900/5 focus:border-emerald-700 transition-all text-slate-900 dark:text-slate-100 placeholder:text-slate-400 rounded-xl;
+}
+.bg-navy-header { @apply bg-[#153825] text-white; }
+.text-gold { @apply text-[#916b2a]; }
+.border-gold-focus { @apply focus:border-[#9c742d] focus:ring-2 focus:ring-[#9c742d]/15; }
+.btn-sheen { position: relative; overflow: hidden; isolation: isolate; }
+.btn-sheen::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -70%;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(120deg, transparent, rgba(255,255,255,.34), transparent);
+  transform: skewX(-20deg);
+  transition: left .65s ease;
+  z-index: 1;
+  pointer-events: none;
+}
+.btn-sheen:hover::before { left: 125%; }
+html { scrollbar-width: none; -ms-overflow-style: none; }
+html::-webkit-scrollbar { display: none; }
